@@ -6,13 +6,13 @@ echo.
 echo Make sure the board is in USB download mode.
 echo.
 
-if not exist "NUC980_PyNuWriter\nuwriter.py" (
-    echo ERROR: NUC980_PyNuWriter\nuwriter.py not found! Run install_nuwriter.bat first.
+if not exist "PyNuWriter\nuwriter.py" (
+    echo ERROR: PyNuWriter\nuwriter.py not found! Run install_nuwriter.bat first.
     pause
     exit /b 1
 )
 
-cd NUC980_PyNuWriter
+cd PyNuWriter
 
 echo [1/3] Initializing DDR and loading XUSB...
 py -3 nuwriter.py --chip nuc980 -a @NUWRITER_DDR_IMG@

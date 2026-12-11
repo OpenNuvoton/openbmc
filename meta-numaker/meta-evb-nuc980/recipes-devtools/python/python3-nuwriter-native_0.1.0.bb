@@ -1,12 +1,12 @@
 SUMMARY = "Nuvoton NuWriter Python CLI and pack tool for NUC980 series"
 DESCRIPTION = "NUC980 Windows NuWriter protocol and pack generator with a MA35-style Python/CLI interface"
-HOMEPAGE = "https://github.com/wosayttn/NUC980_PyNuWriter"
+HOMEPAGE = "https://github.com/wosayttn/PyNuWriter"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
 inherit native
 
-SRC_URI = "git://github.com/wosayttn/NUC980_PyNuWriter.git;protocol=https;branch=main"
+SRC_URI = "git://github.com/wosayttn/PyNuWriter.git;protocol=https;branch=main"
 SRCREV = "${AUTOREV}"
 
 DEPENDS += " \

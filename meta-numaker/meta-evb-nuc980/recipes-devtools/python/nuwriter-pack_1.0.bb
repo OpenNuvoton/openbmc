@@ -1,5 +1,5 @@
 SUMMARY = "Generate NuWriter pack.bin for NUC980 SPI NAND and SD1/eMMC programming"
-DESCRIPTION = "Produces nuwriter-pack-spinand and nuwriter-pack-sd (plus bootable SD .wic) for NUC980 using NUC980_PyNuWriter"
+DESCRIPTION = "Produces nuwriter-pack-spinand and nuwriter-pack-sd (plus bootable SD .wic) for NUC980 using PyNuWriter"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
 
@@ -42,7 +42,7 @@ do_compile() {
     # KERNEL_DEVICETREE may include subdir prefix (e.g. nuvoton/), use basename
     DTB_FILE=$(basename ${KERNEL_DEVICETREE})
 
-    bbnote "Generating NUC980 SPI-NAND nuwriter-pack-spinand-${MACHINE}.bin via NUC980_PyNuWriter..."
+    bbnote "Generating NUC980 SPI-NAND nuwriter-pack-spinand-${MACHINE}.bin via PyNuWriter..."
     sed -e "s|@DEPLOY_DIR_IMAGE@|${DEPLOY_DIR_IMAGE_NUC980}|g" \
         -e "s|@UNPACKDIR@|${S}|g" \
         -e "s|@DTB_FILE@|${DTB_FILE}|g" \
@@ -52,7 +52,7 @@ do_compile() {
     python3 ${NUWRITER} --chip nuc980 -p ${B}/pack-spinand.json --output ${B}/nuwriter-pack-spinand-${MACHINE}.bin
 
     if [ ! -f ${B}/nuwriter-pack-spinand-${MACHINE}.bin ]; then
-        bbfatal "NUC980_PyNuWriter failed to generate nuwriter-pack-spinand-${MACHINE}.bin"
+        bbfatal "PyNuWriter failed to generate nuwriter-pack-spinand-${MACHINE}.bin"
     fi
     cp -f ${B}/nuwriter-pack-spinand-${MACHINE}.bin ${B}/nuwriter-pack.bin
     bbnote "NuWriter SPI-NAND pack generated: $(ls -lh ${B}/nuwriter-pack-spinand-${MACHINE}.bin)"
@@ -83,7 +83,7 @@ with open(mbr_path, 'wb') as f:
     f.write(mbr)
 EOF
 
-        bbnote "Generating NUC980 SD1/eMMC nuwriter-pack-sd-${MACHINE}.bin via NUC980_PyNuWriter..."
+        bbnote "Generating NUC980 SD1/eMMC nuwriter-pack-sd-${MACHINE}.bin via PyNuWriter..."
         sed -e "s|@DEPLOY_DIR_IMAGE@|${DEPLOY_DIR_IMAGE_NUC980}|g" \
             -e "s|@UNPACKDIR@|${S}|g" \
             -e "s|@UBOOT_SD_BIN@|${UBOOT_SD_BIN}|g" \
@@ -95,12 +95,12 @@ EOF
         python3 ${NUWRITER} --chip nuc980 -p ${B}/pack-sd.json --output ${B}/nuwriter-pack-sd-${MACHINE}.bin
 
         if [ ! -f ${B}/nuwriter-pack-sd-${MACHINE}.bin ]; then
-            bbfatal "NUC980_PyNuWriter failed to generate nuwriter-pack-sd-${MACHINE}.bin"
+            bbfatal "PyNuWriter failed to generate nuwriter-pack-sd-${MACHINE}.bin"
         fi
         cp -f ${B}/nuwriter-pack-sd-${MACHINE}.bin ${B}/nuwriter-pack-sd.bin
         bbnote "NuWriter SD1/eMMC pack generated: $(ls -lh ${B}/nuwriter-pack-sd-${MACHINE}.bin)"
 
-        # Assemble direct-bootable raw SD/MMC disk image (.wic) from the NUC980_PyNuWriter SD pack
+        # Assemble direct-bootable raw SD/MMC disk image (.wic) from the PyNuWriter SD pack
         python3 - "${B}/nuwriter-pack-sd-${MACHINE}.bin" "${B}/obmc-phosphor-image-${MACHINE}.wic" <<'EOF'
 import struct, sys
 import nuwriter
