@@ -259,12 +259,12 @@ footer.site-footer {
 <pre><code class="language-bash">bitbake nuwriter-pack</code></pre>
 
 <h3 id="build-outputs">1.4 Build Outputs &amp; Next Step</h3>
-<p>Generated images and Windows flashing scripts are deployed to <code>&lt;build-dir&gt;/tmp/deploy/images/&lt;machine&gt;/</code> on the shared host directory:</p>
+<p>Generated images and Windows flashing scripts are deployed to <code>&lt;build-dir&gt;/tmp/deploy/images/&lt;machine&gt;/</code> under the OpenBMC repository, which is bind-mounted from the host:</p>
 <ul>
   <li><strong>Flash pack images:</strong> <code>nuwriter-pack-spinand-&lt;machine&gt;.bin</code>, <code>nuwriter-pack-nand-&lt;machine&gt;.bin</code> (if supported), <code>nuwriter-pack-sd-&lt;machine&gt;.bin</code>, and bootable SD image <code>obmc-phosphor-image-&lt;machine&gt;.wic</code>.</li>
   <li><strong>Windows flashing scripts:</strong> <code>install_nuwriter.bat</code> and <code>nuwriter_program_*.bat</code>.</li>
 </ul>
-<div class="callout"><div class="callout-title">Next Step</div><p>Copy the deploy outputs to a local Windows folder and proceed to <a href="#post-image">Section 3: Windows Flashing &amp; Board Boot</a>, or open your board's <a href="#supported-boards">Quickstart / Power &amp; Boot Settings</a> below.</p></div>
+<div class="callout"><div class="callout-title">Next Step</div><p>Copy the selected image and accompanying scripts from WSL to a local Windows folder under <code>/mnt/c</code>. Copy the actual image, not a symlink (for example, use <code>cp -L</code> from WSL), and verify that the copy is nonzero and has the same size as the source. Proceed to <a href="#post-image">Section 3: Windows Flashing &amp; Board Boot</a>.</p></div>
 
 <h2 id="prebuilt">2. Path B: Use Pre-built Image (GitHub Actions)</h2>
 <p>Environment flow: <code>GitHub Pre-built Image &rarr; Windows &rarr; NuWriter &rarr; Board</code></p>
@@ -274,22 +274,29 @@ footer.site-footer {
   <li>Extract the archive to a local folder on your Windows PC and proceed directly to <a href="#post-image">Section 3</a>.</li>
 </ol>
 
+<p>For QA or release verification, record the source commit, release tag (if assigned), workflow run, <code>MACHINE</code>, and image filename. The latest successful CI run is not necessarily a tagged release.</p>
 <h2 id="post-image">3. Windows Flashing &amp; Board Boot (Shared by Path A &amp; B)</h2>
 <ol>
   <li><strong>Prepare files on Windows:</strong> Place the deploy directory contents (Path A) or extracted <code>openbmc-&lt;machine&gt;.zip</code> contents (Path B) in a local Windows folder.</li>
   <li><strong>Connect cables:</strong> Connect <strong>USB0 (Device)</strong> to the Windows PC for NuWriter, and connect the <code>UART0</code> debug console (<code>115200 8N1</code>) via <strong>VCOM</strong> (or an external USB-to-UART dongle on <code>CON2</code> <code>PE14/PE15/VSS</code> for <code>MA35D05KI1</code>). Do not connect NuWriter to VCOM.</li>
   <li><strong>Enter USB Download Mode:</strong> Power off the board first, set the boot DIP switch to <strong>USB Download</strong> (check your board's interactive <em>Power &amp; Boot Settings</em> in <a href="#supported-boards">Section 4</a>), then power on (on <code>MA35D16FJ87C</code>, press power button <strong>SW1</strong> after connecting 5V power and confirm yellow <strong>LED3</strong> lights up).</li>
-  <li><strong>Flash firmware on Windows:</strong> Run <code>install_nuwriter.bat</code> once to download NuWriter dependencies (<code>MA35D1_NuWriter</code> for MA35 boards, or <code>NUC980_PyNuWriter</code> for NUC980G2), then run <code>nuwriter_program_spinand.bat</code>, <code>nuwriter_program_nand.bat</code>, or <code>nuwriter_program_sd.bat</code>.</li>
+  <li><strong>Flash firmware on Windows:</strong> Follow the board's <a href="#supported-boards">Power &amp; Boot Settings</a> for the USB connection and media preset. For a batch-script build, use Windows Python as required by the corresponding NuWriter version, run <code>install_nuwriter.bat</code> once, then run the supplied <code>nuwriter_program_*.bat</code> for the selected medium. MA35 boards use <a href="https://github.com/OpenNuvoton/MA35D1_NuWriter">MA35D1_NuWriter</a>; check the matching <code>UM_EN_MA35_NuWriter.pdf</code> for any additional <code>libusb-1.0.dll</code> or driver setup. NUC980G2 batch scripts use <code>PyNuWriter</code>. Do not reuse scripts or drivers across tool versions.</li>
   <li><strong>Normal Boot &amp; Verification:</strong> Power off first, switch the DIP switch to <strong>Normal Boot</strong>, and power on (press <strong>SW1</strong> on <code>MA35D16FJ87C</code>). Verify boot progress on <code>UART0</code> and access BMC via SSH, WebUI (MA35 boards), or Redfish (default login: <code>root</code> / <code>0penBmc</code>).</li>
 </ol>
 
 <h2 id="supported-boards">4. Supported Boards &amp; Machine Matrix</h2>
+<p>Board markings, SoC part numbers, and Yocto <code>MACHINE</code> identifiers are distinct. <strong>NuMaker-IoT-MA35D16FJ0</strong> is the marked board with the MA35D16FJ87C SoC; NuMaker-IoT-MA35D05KI1 uses the <strong>MA35D05KI67C</strong> SoC (MA35D05K family). Use the machine values below unchanged in build commands and artifact names.</p>
 <div class="table-scroll">
 <table>
   <thead>
     <tr><th>Evaluation Board</th><th>Order No.</th><th>Target Machine</th><th>CI Artifact</th><th>Documentation</th></tr>
   </thead>
-  <tbody><tr><td><strong>NuMaker-IoT-MA35D16FJ87C</strong></td><td class="mono">NK-IMA35D1A3</td><td><code>numaker-iot-ma35d16fj87c</code></td><td><code>openbmc-numaker-iot-ma35d16fj87c.zip</code></td><td><a href="numaker-iot-ma35d16fj87c/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-ma35d16fj87c/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-ma35d16fj87c/bom.html">BOM</a></td></tr><tr><td><strong>NuMaker-IoT-MA35D03F80</strong></td><td class="mono">NK-IMA35D0A1</td><td><code>numaker-iot-ma35d03f80</code></td><td><code>openbmc-numaker-iot-ma35d03f80.zip</code></td><td><a href="numaker-iot-ma35d03f80/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-ma35d03f80/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-ma35d03f80/bom.html">BOM</a></td></tr><tr><td><strong>NuMaker-IoT-MA35D05KI1</strong></td><td class="mono">NK-IMA35D0A2 (Chili Pro)</td><td><code>numaker-iot-ma35d05ki1</code></td><td><code>openbmc-numaker-iot-ma35d05ki1.zip</code></td><td><a href="numaker-iot-ma35d05ki1/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-ma35d05ki1/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-ma35d05ki1/bom.html">BOM</a></td></tr><tr><td><strong>NuMaker-IIoT-NUC980G2</strong></td><td class="mono">NK-980IOTG2</td><td><code>numaker-iot-nuc980g2</code></td><td><code>openbmc-numaker-iot-nuc980g2.zip</code></td><td><a href="numaker-iot-nuc980g2/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-nuc980g2/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-nuc980g2/bom.html">BOM</a></td></tr></tbody>
+<tbody>
+<tr><td><strong>NuMaker-IoT-MA35D16FJ0</strong><br>SoC: MA35D16FJ87C</td><td class="mono">NK-IMA35D1A3</td><td><code>numaker-iot-ma35d16fj87c</code></td><td><code>openbmc-numaker-iot-ma35d16fj87c.zip</code></td><td><a href="numaker-iot-ma35d16fj87c/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-ma35d16fj87c/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-ma35d16fj87c/bom.html">BOM</a></td></tr>
+<tr><td><strong>NuMaker-IoT-MA35D03F80</strong><br>SoC: MA35D03F864C</td><td class="mono">NK-IMA35D0A1</td><td><code>numaker-iot-ma35d03f80</code></td><td><code>openbmc-numaker-iot-ma35d03f80.zip</code></td><td><a href="numaker-iot-ma35d03f80/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-ma35d03f80/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-ma35d03f80/bom.html">BOM</a></td></tr>
+<tr><td><strong>NuMaker-IoT-MA35D05KI1</strong><br>SoC: MA35D05KI67C</td><td class="mono">NK-IMA35D0A2 (Chili Pro)</td><td><code>numaker-iot-ma35d05ki1</code></td><td><code>openbmc-numaker-iot-ma35d05ki1.zip</code></td><td><a href="numaker-iot-ma35d05ki1/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-ma35d05ki1/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-ma35d05ki1/bom.html">BOM</a></td></tr>
+<tr><td><strong>NuMaker-IIoT-NUC980G2</strong><br>SoC: NUC980DK71YC</td><td class="mono">NK-980IOTG2</td><td><code>numaker-iot-nuc980g2</code></td><td><code>openbmc-numaker-iot-nuc980g2.zip</code></td><td><a href="numaker-iot-nuc980g2/quickstart.html">Quickstart</a> &middot; <a href="numaker-iot-nuc980g2/index.html">Power &amp; Boot</a> &middot; <a href="numaker-iot-nuc980g2/bom.html">BOM</a></td></tr>
+</tbody>
 </table>
 </div>
 

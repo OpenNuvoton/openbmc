@@ -228,7 +228,7 @@ footer.site-footer {
       <div>
         <div class="breadcrumbs"><a href="../index.html">NuMaker Guides</a> / <span>NuMaker-IoT-MA35D05KI1</span></div>
         <h1 class="header-title">NuMaker-IoT-MA35D05KI1 OpenBMC Quickstart &amp; Reference</h1>
-        <p class="header-sub">MA35D05K &middot; Dual Cortex-A35 650 MHz &middot; 256 MB DDR3L &middot; NK-IMA35D0A2 (Chili Pro)</p>
+        <p class="header-sub">MA35D05KI67C &middot; Dual Cortex-A35 650 MHz &middot; 256 MB DDR3L &middot; NK-IMA35D0A2 (Chili Pro)</p>
       </div>
       <nav class="header-nav" aria-label="Site navigation"><a href="../index.html" class="active">Boards</a><a href="../openbmc.html" class="">Setup Guide</a><a href="../docker/index.html" class="">Docker Setup</a><a href="../meta-numaker/index.html" class="">BSP Layers</a></nav>
     </div>
@@ -251,7 +251,7 @@ footer.site-footer {
 </tr>
 <tr>
 <td style="text-align:left"><strong>SoC</strong></td>
-<td style="text-align:left">Nuvoton MA35D05K (Dual Cortex-A35 @ 650 MHz)</td>
+<td style="text-align:left">Nuvoton MA35D05KI67C (MA35D05K family; dual Cortex-A35 @ 650 MHz)</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>RAM</strong></td>
@@ -259,7 +259,7 @@ footer.site-footer {
 </tr>
 <tr>
 <td style="text-align:left"><strong>Storage Support</strong></td>
-<td style="text-align:left"><strong>SPI NAND</strong> (256 MB default; 512 MB required for Redfish OTA), <strong>MicroSD / SD</strong> (SDHCI1)</td>
+<td style="text-align:left"><strong>SPI NAND</strong> (256 MB default; 512 MB required for Redfish OTA), <strong>microSD</strong> (SD1, back-side <code>CON4</code>)</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Debug Console</strong></td>
@@ -293,8 +293,7 @@ footer.site-footer {
 </table></div>
 <hr />
 <h2 id="2-build-environment--compilation">2. Build Environment &amp; Compilation</h2>
-<div class="callout callout-note"><div class="callout-title">Note</div><p>All build commands below are executed <strong>inside the Docker container</strong>.
-If you have not set up the Docker build environment yet, please refer to <a href="../docker/index.html">Docker Build Environment Guide</a> to build and enter the container first.</p></div>
+<div class="callout callout-note"><div class="callout-title">Enter Docker first</div><p><strong>First build:</strong> Follow the <a href="../docker/index.html">Docker Build Environment Guide</a> on the Ubuntu host to create and enter the container. <strong>Returning to an existing container:</strong> Run <code>./join.sh</code> from <code>meta-numaker/doc/docker</code> in the host repository, then use the existing-build commands below. Run <code>cd ~/openbmc</code>, environment setup, and BitBake only after entering the container.</p></div>
 <p>Ensure at least <strong>60 GB</strong> of free disk space for toolchain builds and sstate cache.</p>
 <h3 id="21-build-steps">2.1 Build Steps</h3>
 <ol>
@@ -328,7 +327,7 @@ If you have not set up the Docker build environment yet, please refer to <a href
 └── nuwriter_program_sd.bat                            (SD card one-click flasher via WIC)
 </code></pre>
 <h3 id="23-prebuilt-artifacts-from-github-actions">2.3 Prebuilt Artifacts from GitHub Actions</h3>
-<p>Precompiled zip packages are available from the CI pipeline:</p>
+<p>Use a board-specific CI ZIP to skip Docker and BitBake and proceed directly to Windows flashing:</p>
 <ol>
 <li>Go to: <a href="https://github.com/OpenNuvoton/openbmc/actions/workflows/numaker.yml" target="_blank" rel="noopener">OpenBMC GitHub Actions Workflow</a>.</li>
 <li>Sign in to your GitHub account (required to download Actions artifacts) and select the latest successful build.</li>
@@ -336,6 +335,8 @@ If you have not set up the Docker build environment yet, please refer to <a href
 </ol>
 <hr />
 <h2 id="3-firmware-flashing-nuwriter">3. Firmware Flashing (NuWriter)</h2>
+<p>From WSL, copy the selected image and matching batch files from the host deploy directory to a local Windows folder under <code>/mnt/c</code>. If an image is a symbolic link, copy its target (for example, use <code>cp -L</code> from WSL). Check the Windows copy has the same nonzero size as the source. For a CI ZIP, extract it on Windows instead.</p>
+<p>For Windows Python and version-specific NuWriter setup, see <a href="../openbmc.html#post-image">Windows Flashing &amp; Board Boot</a>.</p>
 <div class="callout callout-note"><div class="callout-title">Windows Flashing Flow</div><p>For step-by-step NuWriter flashing scripts (<code>install_nuwriter.bat</code> / <code>nuwriter_program_*.bat</code>), USB0 wiring, power-on sequence, and interactive boot switch presets, refer to <a href="index.html"><strong>MA35D05KI1 Power &amp; Boot Settings</strong></a>.</p></div>
 <hr />
 <h2 id="4-boot-verification--sanity-checks">4. Boot Verification &amp; Sanity Checks</h2>

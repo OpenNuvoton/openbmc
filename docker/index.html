@@ -235,14 +235,20 @@ footer.site-footer {
   </header>
   <main class="container"><div class="doc-layout"><div class="doc-body"><h1 id="openbmc-docker-build-environment">OpenBMC Docker Build Environment</h1>
 <p>Building OpenBMC with Yocto requires an isolated Linux environment with specific cross-compilation dependencies and toolchains. Because host Linux distributions update frequently and may introduce package version mismatches, Nuvoton provides a pre-configured Docker container environment based on <strong>Ubuntu 24.04</strong>.</p>
-<p>Docker isolates the build environment from the host operating system while transparently mapping the host user's UID and home shared directory, completely avoiding file permission and ownership conflicts.</p>
+<p>Docker isolates the build environment from the host operating system. The container uses the host user's UID and mounts the host repository so you can work on the same files from either environment.</p>
 <div class="callout callout-note"><div class="callout-title">Note</div><p><strong>Use the Docker Build Environment</strong>: Always build inside the pre-configured Docker container to avoid host package version mismatches and build incompatibilities. It comes pre-packaged with all required BitBake and NuWriter Python dependencies without modifying your host OS.</p></div>
+<div class="table-wrap"><table>
+<thead><tr><th scope="col">Build environment</th><th scope="col">Dependencies</th><th scope="col">Use for this guide</th></tr></thead>
+<tbody>
+<tr><th scope="row">Docker</th><td>Provided by the build image</td><td>Recommended. Run <code>bitbake</code> inside the container.</td></tr>
+<tr><th scope="row">Native Linux</th><td>Installed and maintained on the host</td><td>Not covered by this guide. Host package versions can differ from the tested environment.</td></tr>
+</tbody></table></div>
 <hr />
 <h2 id="1-prerequisites">1. Prerequisites</h2>
 <ul>
 <li><strong>Host Operating System</strong>: 64-bit Ubuntu (Ubuntu 24.04).</li>
 <li><strong>Disk Space</strong>: At least <strong>50~100 GB</strong> free space on the host disk (Yocto downloads upstream sources, builds cross-compilers, and stores <code>sstate-cache</code>).</li>
-<li><strong>RAM</strong>: Minimum 16 GB (32 GB or more recommended for parallel Bitbake compilations).</li>
+<li><strong>RAM</strong>: Minimum 16 GB (32 GB or more recommended for parallel BitBake compilations).</li>
 <li><strong>Docker</strong>: Docker Engine installed (<code>docker-ce</code> or <code>docker.io</code>).</li>
 <li><strong>User Permissions</strong>: Current user must have <code>sudo</code> privileges to run Docker commands.</li>
 </ul>
@@ -303,11 +309,11 @@ footer.site-footer {
 <p><strong>What <code>build.sh</code> does automatically:</strong></p>
 <ol>
 <li>Checks that the current user is not <code>root</code>.</li>
-<li>Creates the shared workspace directory at <code>$HOME/shared</code> on the host (if not already existing).</li>
+<li>Creates host <code>$HOME/shared</code> if it does not exist. The directory is not needed for normal builds.</li>
 <li>Automatically detects your host OpenBMC repository and mounts it directly into <code>/home/&lt;username&gt;/openbmc</code>.</li>
 <li>Copies <code>Dockerfile</code> to <code>Dockerfile_build</code> and modifies it to match your current host UID and username.</li>
 <li>Builds the Docker image: <code>openbmc-numaker-&lt;username&gt;:v1</code>.</li>
-<li>Creates the persistent container: <code>openbmc-numaker_&lt;username&gt;</code>, mounting both host <code>$HOME/shared</code> (to <code>~/shared</code>) and the repository (to <code>~/openbmc</code>).</li>
+<li>Creates the persistent container <code>openbmc-numaker_&lt;username&gt;</code> and mounts the host repository at <code>~/openbmc</code> for building. It also mounts host <code>$HOME/shared</code> at <code>~/shared</code> for optional storage outside the repository.</li>
 </ol>
 <h3 id="22-enter-the-container">2.2 Enter the Container</h3>
 <p>Whenever you want to enter the build container:</p>
@@ -326,10 +332,10 @@ The OpenBMC repository on your host machine is mounted directly into <code>/home
 <ul>
 <li>Any code edits made on the host (e.g. via VS Code or your host IDE) are immediately visible inside the container.</li>
 <li>All compilation outputs and deployed images (<code>build-*/tmp/deploy/images/</code>) reside directly on your host filesystem.</li>
-<li>Additional persistent shared storage is also accessible at <code>~/shared</code> (mounted from host <code>$HOME/shared</code>).</li>
+<li>Keep the repository and its build outputs under <code>~/openbmc</code>. You only need <code>~/shared</code> for extra files you want to keep outside the repository.</li>
 </ul></div>
 <div class="callout callout-tip"><div class="callout-title">Tip</div><p><strong>Board-Specific Build Guides</strong>:
-For step-by-step Bitbake commands and configuration instructions for each evaluation board, refer to the respective board documentation:</p>
+For step-by-step <code>bitbake</code> commands and configuration instructions for each evaluation board, refer to the respective board documentation:</p>
 <ul>
 <li><a href="../numaker-iot-nuc980g2/quickstart.html">NuMaker-IIoT-NUC980G2 Guide</a></li>
 <li><a href="../numaker-iot-ma35d03f80/quickstart.html">NuMaker-IoT-MA35D03F80 Guide</a></li>
@@ -370,6 +376,7 @@ For step-by-step Bitbake commands and configuration instructions for each evalua
 </table></div>
 <hr />
 <h2 id="5-container-management--lifecycle">5. Container Management &amp; Lifecycle</h2>
+<p>Run the following commands from the <strong>Ubuntu 24.04 host</strong>, not from inside the build container. If you are in the container, run <code>exit</code> first. Run <code>build.sh</code> and <code>destroy.sh</code> from the repository's <code>meta-numaker/doc/docker</code> directory on the host.</p>
 <p>Check container status:</p>
 <pre><code class="language-bash">sudo docker ps -a | grep openbmc-numaker
 </code></pre>
@@ -431,13 +438,13 @@ For step-by-step Bitbake commands and configuration instructions for each evalua
 <ol>
 <li><strong>Host-Container Shared Storage</strong>:
 <ul>
-<li>The shared directory is located on the host at <code>~/shared</code> (<code>$HOME/shared</code>) and mounted inside the container at <code>/home/&lt;username&gt;/shared</code> (accessible as <code>~/shared</code>).</li>
-<li>Always keep your repository, bitbake caches, and image outputs inside <code>~/shared</code>. Anything written outside <code>~/shared</code> (e.g. directly in <code>/tmp</code> or root) will be lost if the container is recreated.</li>
+<li>The host repository is mounted at <code>~/openbmc</code> inside the container. Board build directories and image outputs under this mount persist when the container is recreated.</li>
+<li>Normal builds do not need <code>~/shared</code>. Use it only for files you want to keep outside the repository. Files written to unmounted locations such as <code>/tmp</code> do not survive container recreation.</li>
 </ul>
 </li>
 <li><strong>Permission Integrity</strong>:
 <ul>
-<li>Because <code>build.sh</code> automatically configures the container user to match your host UID (<code>$(id -u)</code>), all files created by Bitbake will be owned by your host user without requiring <code>sudo</code> on the host.</li>
+<li>Because <code>build.sh</code> automatically configures the container user to match your host UID (<code>$(id -u)</code>), all files created by BitBake will be owned by your host user without requiring <code>sudo</code> on the host.</li>
 </ul>
 </li>
 <li><strong>Build Duration &amp; Network Fetching</strong>:
@@ -447,7 +454,7 @@ For step-by-step Bitbake commands and configuration instructions for each evalua
 </ul>
 </li>
 </ol>
-<hr><h2 id="next-bitbake">Next Step: Compile Board Firmware Inside Docker</h2><p>After entering <code>~/openbmc</code> via <code>./join.sh</code>, continue with your target board guide to run BitBake and flash on Windows:</p><ul><li><a href="../numaker-iot-ma35d16fj87c/quickstart.html#2-build-environment--compilation">NuMaker-IoT-MA35D16FJ87C</a> &mdash; <code>MACHINE=numaker-iot-ma35d16fj87c</code></li><li><a href="../numaker-iot-ma35d03f80/quickstart.html#2-build-environment--compilation">NuMaker-IoT-MA35D03F80</a> &mdash; <code>MACHINE=numaker-iot-ma35d03f80</code></li><li><a href="../numaker-iot-ma35d05ki1/quickstart.html#2-build-environment--compilation">NuMaker-IoT-MA35D05KI1</a> &mdash; <code>MACHINE=numaker-iot-ma35d05ki1</code></li><li><a href="../numaker-iot-nuc980g2/quickstart.html#2-build-environment--compilation">NuMaker-IIoT-NUC980G2</a> &mdash; <code>MACHINE=numaker-iot-nuc980g2</code></li></ul>
+<hr><h2 id="next-bitbake">Next Step: Compile Board Firmware Inside Docker</h2><p>After entering <code>~/openbmc</code> via <code>./join.sh</code>, continue with your target board guide to run <code>bitbake</code> and flash on Windows:</p><ul><li><a href="../numaker-iot-ma35d16fj87c/quickstart.html#2-build-environment--compilation">NuMaker-IoT-MA35D16FJ87C</a> &mdash; <code>MACHINE=numaker-iot-ma35d16fj87c</code></li><li><a href="../numaker-iot-ma35d03f80/quickstart.html#2-build-environment--compilation">NuMaker-IoT-MA35D03F80</a> &mdash; <code>MACHINE=numaker-iot-ma35d03f80</code></li><li><a href="../numaker-iot-ma35d05ki1/quickstart.html#2-build-environment--compilation">NuMaker-IoT-MA35D05KI1</a> &mdash; <code>MACHINE=numaker-iot-ma35d05ki1</code></li><li><a href="../numaker-iot-nuc980g2/quickstart.html#2-build-environment--compilation">NuMaker-IIoT-NUC980G2</a> &mdash; <code>MACHINE=numaker-iot-nuc980g2</code></li></ul>
 <nav class="flow-nav" aria-label="Guide progression"><a href="../openbmc.html">&larr; Setup &amp; Flashing Guide</a><a href="../index.html#boards">Next: Select Board Quickstart &rarr;</a></nav>
 </div><aside class="sidebar"><div class="side-group"><h3>Contents</h3><ul class="side-list toc"><li class="toc-h2"><a href="#1-prerequisites">1. Prerequisites</a></li><li class="toc-h3"><a href="#installing-docker-on-ubuntu-2404">Installing Docker on Ubuntu (24.04)</a></li><li class="toc-h2"><a href="#2-setting-up--using-the-container">2. Setting Up &amp; Using the Container</a></li><li class="toc-h3"><a href="#21-build-docker-image-and-create-container">2.1 Build Docker Image and Create Container</a></li><li class="toc-h3"><a href="#22-enter-the-container">2.2 Enter the Container</a></li><li class="toc-h2"><a href="#3-working-inside-the-container">3. Working Inside the Container</a></li><li class="toc-h2"><a href="#4-file-description">4. File Description</a></li><li class="toc-h2"><a href="#5-container-management--lifecycle">5. Container Management &amp; Lifecycle</a></li><li class="toc-h3"><a href="#51-troubleshooting-stuck-containers-zfs-storage-driver">5.1 Troubleshooting Stuck Containers (ZFS Storage Driver)</a></li><li class="toc-h2"><a href="#6-important-notes--gotchas">6. Important Notes &amp; Gotchas</a></li><li class="toc-h2"><a href="#next-bitbake">Next Step: Compile Board Firmware</a></li></ul></div></aside></div></main>
   <footer class="site-footer">NuMaker OpenBMC Documentation</footer>

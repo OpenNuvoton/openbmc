@@ -259,7 +259,7 @@ footer.site-footer {
 </tr>
 <tr>
 <td style="text-align:left"><strong>Storage Support</strong></td>
-<td style="text-align:left"><strong>SPI NAND</strong> (512MB), <strong>Raw NAND</strong> (NFI), <strong>MicroSD / SD</strong> (SDHCI1)</td>
+<td style="text-align:left"><strong>SPI NAND</strong> (512MB), <strong>Raw NAND</strong> (NFI), <strong>full-size SD</strong> (<code>CON32</code>, SD1; required by the SD1 preset). The separate <strong>microSD</strong> slot (<code>CON34</code>) is SD0.</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Debug Console</strong></td>
@@ -293,8 +293,7 @@ footer.site-footer {
 </table></div>
 <hr />
 <h2 id="2-build-environment--compilation">2. Build Environment &amp; Compilation</h2>
-<div class="callout callout-note"><div class="callout-title">Note</div><p>All build commands below are executed <strong>inside the Docker container</strong>.
-If you have not set up the Docker build environment yet, please refer to <a href="../docker/index.html">Docker Build Environment Guide</a> to build and enter the container first.</p></div>
+<div class="callout callout-note"><div class="callout-title">Enter Docker first</div><p><strong>First build:</strong> Follow the <a href="../docker/index.html">Docker Build Environment Guide</a> on the Ubuntu host to create and enter the container. <strong>Returning to an existing container:</strong> Run <code>./join.sh</code> from <code>meta-numaker/doc/docker</code> in the host repository, then use the existing-build commands below. Run <code>cd ~/openbmc</code>, environment setup, and BitBake only after entering the container.</p></div>
 <p>Ensure at least <strong>60 GB</strong> of free disk space for toolchain builds and sstate cache.</p>
 <h3 id="21-build-steps">2.1 Build Steps</h3>
 <ol>
@@ -330,7 +329,7 @@ If you have not set up the Docker build environment yet, please refer to <a href
 └── nuwriter_program_sd.bat                            (SD card one-click flasher via WIC)
 </code></pre>
 <h3 id="23-prebuilt-artifacts-from-github-actions">2.3 Prebuilt Artifacts from GitHub Actions</h3>
-<p>Precompiled zip packages are available from the CI pipeline:</p>
+<p>Use a board-specific CI ZIP to skip Docker and BitBake and proceed directly to Windows flashing:</p>
 <ol>
 <li>Go to: <a href="https://github.com/OpenNuvoton/openbmc/actions/workflows/numaker.yml" target="_blank" rel="noopener">OpenBMC GitHub Actions Workflow</a>.</li>
 <li>Sign in to your GitHub account (required to download Actions artifacts) and select the latest successful build.</li>
@@ -338,6 +337,8 @@ If you have not set up the Docker build environment yet, please refer to <a href
 </ol>
 <hr />
 <h2 id="3-firmware-flashing-nuwriter">3. Firmware Flashing (NuWriter)</h2>
+<p>From WSL, copy the image and matching batch files from the host deploy directory to a local Windows folder under <code>/mnt/c</code>. If an image is a symbolic link, copy its target (for example, use <code>cp -L</code> from WSL). For SD flashing, check that the Windows <code>.wic</code> file is nonzero and the same size as the source before running the SD batch file. For a CI ZIP, extract it on Windows instead.</p>
+<p>For Windows Python and version-specific NuWriter setup, see <a href="../openbmc.html#post-image">Windows Flashing &amp; Board Boot</a>.</p>
 <div class="callout callout-note"><div class="callout-title">Windows Flashing Flow</div><p>For step-by-step NuWriter flashing scripts (<code>install_nuwriter.bat</code> / <code>nuwriter_program_*.bat</code>), USB0 wiring, power-on sequence, and interactive boot switch presets, refer to <a href="index.html"><strong>MA35D03F80 Power &amp; Boot Settings</strong></a>.</p></div>
 <hr />
 <h2 id="4-boot-verification--sanity-checks">4. Boot Verification &amp; Sanity Checks</h2>
@@ -431,7 +432,7 @@ Open <strong>Operations → Serial-over-LAN console</strong>.
 </ol>
 <p>Refer to <a href="test-sol.html">Serial-Over-LAN (SOL) Console Guide</a> for loopback tests and wiring diagrams.</p>
 <h3 id="53-can--can-fd-bus">5.3 CAN / CAN-FD Bus</h3>
-<p>MA35D03F80 provides 3 CAN controllers: <code>can0</code> (<code>PN2</code>/<code>PN3</code>), <code>can1</code> (<code>PN6</code>/<code>PN7</code>), <code>can2</code> (<code>PM2</code>/<code>PM3</code>).</p>
+<p><code>PN2</code>/<code>PN3</code> and <code>PN6</code>/<code>PN7</code> are CAN0 and CAN1. <code>PM2</code>/<code>PM3</code> are the SoC CAN3 signals; the documented Linux image enumerates this third interface as <code>can2</code>. Verify interface names with <code>ip link</code> before testing.</p>
 <div class="callout callout-warning"><div class="callout-title">Warning</div><p>SoC CAN pins output 3.3V TTL levels. Connect via an external <strong>3.3V CAN transceiver</strong> (e.g. SN65HVD230 / TJA1051T) with <strong>120Ω termination resistors</strong> on both bus ends. Do NOT connect TTL pins directly to a 12V/24V CAN bus.</p></div>
 <p>Configure <code>can0</code> and <code>can1</code> for CAN-FD in BMC SSH:</p>
 <pre><code class="language-bash">ip link set can0 type can bitrate 500000 dbitrate 2000000 fd on
